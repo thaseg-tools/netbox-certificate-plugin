@@ -1,10 +1,40 @@
 import django_tables2 as tables
-from django.utils.html import format_html
+from django.utils.html import format_html, format_html_join
 from netbox.tables import NetBoxTable, columns
 
 from .choices import CertificateStatusChoices
 from .expiry import EXPIRING_CRITICAL_DAYS, EXPIRING_SOON_DAYS
 from .models import Certificate, CertificateAuthority, Protocol, Requestor
+
+
+class AssignedCIsColumn(tables.Column):
+    """The CIs a Certificate/CA is assigned to, each linked, with the first few shown inline.
+    Expects the queryset to prefetch 'ci_assignments__ci' (see views.py / api/views.py)."""
+
+    MAX_SHOWN = 5
+
+    def __init__(self, **kwargs):
+        kwargs.setdefault('verbose_name', 'Assigned CIs')
+        kwargs.setdefault('empty_values', ())
+        kwargs.setdefault('orderable', False)
+        super().__init__(accessor='assigned_cis', **kwargs)
+
+    def render(self, value):
+        if not value:
+            return '—'
+        shown = format_html_join(
+            ', ',
+            '<a href="{}">{}</a>',
+            ((ci.get_absolute_url(), ci) for ci in value[: self.MAX_SHOWN]),
+        )
+        hidden = len(value) - self.MAX_SHOWN
+        if hidden > 0:
+            return format_html('{} <span class="text-secondary">+{} more</span>', shown, hidden)
+        return shown
+
+    def value(self, value):
+        # Plain text for CSV export.
+        return ', '.join(str(ci) for ci in value or ())
 
 
 class ProtocolTable(NetBoxTable):
@@ -59,6 +89,7 @@ class CertificateAuthorityTable(NetBoxTable):
     parent_ca = tables.Column(linkify=True, verbose_name='Parent CA')
     requestor = tables.Column(linkify=True)
     expiration_date = columns.DateColumn(verbose_name='Expires')
+    assigned_cis = AssignedCIsColumn()
     tags = columns.TagColumn(url_name='plugins:netbox_pki:certificateauthority_list')
 
     class Meta(NetBoxTable.Meta):
@@ -75,6 +106,7 @@ class CertificateAuthorityTable(NetBoxTable):
             'expiration',
             'created_date',
             'expiration_date',
+            'assigned_cis',
             'description',
             'comments',
             'tags',
@@ -93,6 +125,7 @@ class CertificateTable(NetBoxTable):
     expiration_date = columns.DateColumn(verbose_name='Expires')
     # Computed from expiration_date (see Certificate.days_remaining), so it sorts by that field.
     days_remaining = tables.Column(verbose_name='Days Left', empty_values=(), order_by=('expiration_date',))
+    assigned_cis = AssignedCIsColumn()
     tags = columns.TagColumn(url_name='plugins:netbox_pki:certificate_list')
 
     class Meta(NetBoxTable.Meta):
@@ -109,6 +142,7 @@ class CertificateTable(NetBoxTable):
             'created_date',
             'expiration_date',
             'days_remaining',
+            'assigned_cis',
             'alt',
             'description',
             'comments',
@@ -116,7 +150,16 @@ class CertificateTable(NetBoxTable):
             'created',
             'last_updated',
         )
-        default_columns = ('cn', 'ca', 'tenant', 'status', 'requestor', 'expiration_date', 'days_remaining')
+        default_columns = (
+            'cn',
+            'ca',
+            'tenant',
+            'status',
+            'requestor',
+            'expiration_date',
+            'days_remaining',
+            'assigned_cis',
+        )
 
     def render_days_remaining(self, record):
         days = record.days_remaining

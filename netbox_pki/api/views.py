@@ -22,12 +22,16 @@ class CertificateAuthorityViewSet(NetBoxModelViewSet):
         'parent_ca',
         'requestor',
         'tags',
+        'ci_assignments__ci_type',
+        'ci_assignments__ci',
     )
     serializer_class = serializers.CertificateAuthoritySerializer
     filterset_class = filtersets.CertificateAuthorityFilterSet
 
 
 class CertificateViewSet(NetBoxModelViewSet):
-    queryset = models.Certificate.objects.prefetch_related('ca', 'requestor', 'tags')
+    queryset = models.Certificate.objects.prefetch_related(
+        'ca', 'requestor', 'tenant', 'tags', 'ci_assignments__ci_type', 'ci_assignments__ci'
+    )
     serializer_class = serializers.CertificateSerializer
     filterset_class = filtersets.CertificateFilterSet

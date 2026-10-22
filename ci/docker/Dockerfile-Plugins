@@ -1,11 +1,14 @@
 # Builds the base NetBox image with this repo's own first-party "netbox_pki"
-# plugin baked in. No third-party plugins — this deployment exists solely to
-# build/test/showcase netbox_pki itself.
+# plugin baked in, plus the optional third-party plugins netbox_pki
+# integrates with (plugin_requirements.txt) so CI covers those code paths.
 #
 # Build context is the repo root (see docker-compose.yml's build.context),
 # so paths below are relative to the repo root, not this file's directory.
 ARG NETBOX_VERSION
 FROM netboxcommunity/netbox:${NETBOX_VERSION}
+
+COPY ci/docker/plugin_requirements.txt /opt/netbox/
+RUN /usr/local/bin/uv pip install -r /opt/netbox/plugin_requirements.txt
 
 # Installed as a regular (non-editable) package — the image is rebuilt from
 # source on every deploy, so there's no need for an editable install.

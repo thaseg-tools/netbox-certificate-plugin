@@ -1,0 +1,23 @@
+{% load helpers %}
+<div class="card">
+  <h5 class="card-header">Assigned CIs</h5>
+  {% with cis=object.assigned_cis %}
+    {% if cis %}
+      <table class="table table-hover">
+        <thead>
+          <tr><th>Type</th><th>CI</th></tr>
+        </thead>
+        <tbody>
+          {% for ci in cis %}
+            <tr>
+              <td>{{ ci|meta:"verbose_name"|bettertitle }}</td>
+              <td>{{ ci|linkify }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="card-body text-muted">None</div>
+    {% endif %}
+  {% endwith %}
+</div>

@@ -17,7 +17,43 @@ from .choices import (
     EnvironmentChoices,
     ProtocolTypeChoices,
 )
+from .cis import available_ci_types, set_assigned_cis
 from .models import Certificate, CertificateAuthority, Protocol, Requestor
+
+
+class AssignedCIsFormMixin:
+    """Adds one multi-select per available CI type (see cis.py) under an "Assigned CIs" fieldset,
+    pre-filled from the instance's current assignments and saved back after the instance."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        assigned = self.instance.assigned_cis if self.instance.pk else []
+        for ci_type in available_ci_types():
+            model = ci_type.model
+            self.fields[ci_type.form_field] = DynamicModelMultipleChoiceField(
+                queryset=model.objects.all(),
+                required=False,
+                label=ci_type.label,
+            )
+            if self.instance.pk:
+                self.initial[ci_type.form_field] = [ci.pk for ci in assigned if isinstance(ci, model)]
+
+    def save(self, *args, **kwargs):
+        instance = super().save(*args, **kwargs)
+        objects = []
+        for ci_type in available_ci_types():
+            objects.extend(self.cleaned_data.get(ci_type.form_field) or [])
+        # Keep assignments of CI types that aren't offered right now (e.g. Docker containers
+        # while netbox-docker-plugin is uninstalled) instead of silently dropping them.
+        offered = {ci_type.model for ci_type in available_ci_types()}
+        objects.extend(ci for ci in instance.assigned_cis if type(ci) not in offered)
+        set_assigned_cis(instance, objects)
+        return instance
+
+
+def assigned_cis_fieldset():
+    return FieldSet(*(ci_type.form_field for ci_type in available_ci_types()), name='Assigned CIs')
+
 
 #
 # Protocol
@@ -159,7 +195,7 @@ class RequestorFilterForm(NetBoxModelFilterSetForm):
 #
 
 
-class CertificateAuthorityForm(NetBoxModelForm):
+class CertificateAuthorityForm(AssignedCIsFormMixin, NetBoxModelForm):
     protocol = DynamicModelChoiceField(queryset=Protocol.objects.all())
     parent_ca = DynamicModelChoiceField(queryset=CertificateAuthority.objects.all(), required=False)
     requestor = DynamicModelChoiceField(queryset=Requestor.objects.all(), required=False)
@@ -177,6 +213,7 @@ class CertificateAuthorityForm(NetBoxModelForm):
             name='Lifecycle',
         ),
         FieldSet('cn', 'certificate', 'private_key', 'csr', name='Cryptographic Material'),
+        assigned_cis_fieldset(),
         FieldSet('tags', name='Tags'),
     )
 
@@ -231,7 +268,7 @@ class CertificateAuthorityFilterForm(NetBoxModelFilterSetForm):
 #
 
 
-class CertificateForm(NetBoxModelForm):
+class CertificateForm(AssignedCIsFormMixin, NetBoxModelForm):
     ca = DynamicModelChoiceField(queryset=CertificateAuthority.objects.all(), label='Certificate Authority')
     requestor = DynamicModelChoiceField(queryset=Requestor.objects.all(), required=False)
     tenant = DynamicModelChoiceField(queryset=Tenant.objects.all(), required=False)
@@ -241,6 +278,7 @@ class CertificateForm(NetBoxModelForm):
         FieldSet('cn', 'ca', 'status', 'requestor', 'tenant', 'description', name='Certificate'),
         FieldSet('expiration', 'created_date', 'expiration_date', name='Lifecycle'),
         FieldSet('alt', 'certificate', 'private_key', 'csr', name='Cryptographic Material'),
+        assigned_cis_fieldset(),
         FieldSet('tags', name='Tags'),
     )
 

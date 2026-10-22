@@ -4,6 +4,196 @@
     { "name": "Example Corp Retail", "slug": "example-corp-retail" },
     { "name": "Example Corp Labs", "slug": "example-corp-labs" }
   ],
+  "dcim/sites/": [
+    { "name": "HQ Datacenter", "slug": "hq-dc", "status": "active" }
+  ],
+  "dcim/manufacturers/": [
+    { "name": "Example Networks", "slug": "example-networks" }
+  ],
+  "dcim/device-types/": [
+    { "manufacturer": "example-networks", "model": "EX-FW 3000", "slug": "ex-fw-3000" },
+    { "manufacturer": "example-networks", "model": "EX-SW 9500", "slug": "ex-sw-9500" },
+    { "manufacturer": "example-networks", "model": "EX-SRV 200", "slug": "ex-srv-200" }
+  ],
+  "dcim/device-roles/": [
+    { "name": "Firewall", "slug": "firewall", "color": "f44336" },
+    { "name": "Core Switch", "slug": "core-switch", "color": "2196f3" },
+    { "name": "Wireless Controller", "slug": "wireless-controller", "color": "9c27b0" },
+    { "name": "Storage", "slug": "storage", "color": "795548" },
+    { "name": "Server", "slug": "server", "color": "4caf50" }
+  ],
+  "dcim/devices/": [
+    {
+      "name": "fw-edge-01",
+      "role": "firewall",
+      "device_type": "ex-fw-3000",
+      "site": "hq-dc",
+      "tenant": "example-corp-internal",
+      "status": "active"
+    },
+    {
+      "name": "fw-edge-02",
+      "role": "firewall",
+      "device_type": "ex-fw-3000",
+      "site": "hq-dc",
+      "tenant": "example-corp-internal",
+      "status": "active"
+    },
+    {
+      "name": "core-sw-01",
+      "role": "core-switch",
+      "device_type": "ex-sw-9500",
+      "site": "hq-dc",
+      "tenant": "example-corp-internal",
+      "status": "active"
+    },
+    {
+      "name": "core-sw-02",
+      "role": "core-switch",
+      "device_type": "ex-sw-9500",
+      "site": "hq-dc",
+      "tenant": "example-corp-internal",
+      "status": "active"
+    },
+    {
+      "name": "wlc-01",
+      "role": "wireless-controller",
+      "device_type": "ex-srv-200",
+      "site": "hq-dc",
+      "tenant": "example-corp-internal",
+      "status": "active"
+    },
+    {
+      "name": "nas-01",
+      "role": "storage",
+      "device_type": "ex-srv-200",
+      "site": "hq-dc",
+      "tenant": "example-corp-internal",
+      "status": "active"
+    },
+    {
+      "name": "print-srv-01",
+      "role": "server",
+      "device_type": "ex-srv-200",
+      "site": "hq-dc",
+      "tenant": "example-corp-internal",
+      "status": "active"
+    },
+    {
+      "name": "lab-sw-01",
+      "role": "core-switch",
+      "device_type": "ex-sw-9500",
+      "site": "hq-dc",
+      "tenant": "example-corp-labs",
+      "status": "active"
+    }
+  ],
+  "dcim/virtual-device-contexts/": [
+    {
+      "name": "core-sw-01-mgmt",
+      "device": "core-sw-01",
+      "identifier": 1,
+      "status": "active",
+      "tenant": "example-corp-internal"
+    },
+    {
+      "name": "core-sw-02-mgmt",
+      "device": "core-sw-02",
+      "identifier": 1,
+      "status": "active",
+      "tenant": "example-corp-internal"
+    }
+  ],
+  "virtualization/cluster-types/": [
+    { "name": "VMware vSphere", "slug": "vmware-vsphere" },
+    { "name": "Kubernetes", "slug": "kubernetes" }
+  ],
+  "virtualization/clusters/": [
+    { "name": "prod-vmware-01", "type": "vmware-vsphere", "tenant": "example-corp-internal", "status": "active" },
+    { "name": "dmz-vmware-01", "type": "vmware-vsphere", "tenant": "example-corp-retail", "status": "active" },
+    { "name": "lab-k8s-01", "type": "kubernetes", "tenant": "example-corp-labs", "status": "active" }
+  ],
+  "virtualization/virtual-machines/": [
+    { "name": "vpn-gw-01", "cluster": "dmz-vmware-01", "tenant": "example-corp-internal", "status": "active" },
+    { "name": "vpn-gw-02", "cluster": "dmz-vmware-01", "tenant": "example-corp-internal", "status": "active" },
+    { "name": "ldap-01", "cluster": "prod-vmware-01", "tenant": "example-corp-internal", "status": "active" },
+    { "name": "ldap-02", "cluster": "prod-vmware-01", "tenant": "example-corp-internal", "status": "active" },
+    { "name": "vault-01", "cluster": "prod-vmware-01", "tenant": "example-corp-internal", "status": "active" },
+    { "name": "vault-02", "cluster": "prod-vmware-01", "tenant": "example-corp-internal", "status": "active" },
+    { "name": "vault-03", "cluster": "prod-vmware-01", "tenant": "example-corp-internal", "status": "active" },
+    { "name": "grafana-01", "cluster": "prod-vmware-01", "tenant": "example-corp-internal", "status": "active" },
+    { "name": "mail-01", "cluster": "dmz-vmware-01", "tenant": "example-corp-internal", "status": "active" },
+    { "name": "sso-01", "cluster": "prod-vmware-01", "tenant": "example-corp-internal", "status": "active" },
+    { "name": "jira-01", "cluster": "prod-vmware-01", "tenant": "example-corp-internal", "status": "active" },
+    { "name": "backup-01", "cluster": "prod-vmware-01", "tenant": "example-corp-internal", "status": "active" },
+    { "name": "pos-gw-01", "cluster": "dmz-vmware-01", "tenant": "example-corp-retail", "status": "active" },
+    { "name": "web-01", "cluster": "dmz-vmware-01", "tenant": "example-corp-retail", "status": "active" },
+    { "name": "web-02", "cluster": "dmz-vmware-01", "tenant": "example-corp-retail", "status": "active" },
+    { "name": "web-03", "cluster": "dmz-vmware-01", "tenant": "example-corp-retail", "status": "active" },
+    { "name": "shop-01", "cluster": "dmz-vmware-01", "tenant": "example-corp-retail", "status": "active" },
+    { "name": "api-gw-01", "cluster": "dmz-vmware-01", "tenant": "example-corp-retail", "status": "active" },
+    { "name": "status-01", "cluster": "dmz-vmware-01", "tenant": "example-corp-retail", "status": "active" },
+    { "name": "pay-01", "cluster": "dmz-vmware-01", "tenant": "example-corp-retail", "status": "active" },
+    { "name": "legacy-portal-01", "cluster": "dmz-vmware-01", "tenant": "example-corp-retail", "status": "active" },
+    { "name": "lab-app-01", "cluster": "lab-k8s-01", "tenant": "example-corp-labs", "status": "active" },
+    { "name": "lab-ci-01", "cluster": "lab-k8s-01", "tenant": "example-corp-labs", "status": "active" },
+    {
+      "name": "docker-host-01",
+      "cluster": "prod-vmware-01",
+      "tenant": "example-corp-internal",
+      "status": "active"
+    }
+  ],
+  "plugins/docker/hosts/": [
+    {
+      "name": "docker-host-01",
+      "endpoint": "http://docker-host-01.internal.example.com:1880",
+      "virtual_machine": "docker-host-01"
+    }
+  ],
+  "plugins/docker/registries/": [
+    {
+      "host": "docker-host-01",
+      "name": "internal-registry",
+      "serveraddress": "https://registry.internal.example.com/v2/"
+    }
+  ],
+  "plugins/docker/images/": [
+    {
+      "host": "docker-host-01",
+      "registry": "internal-registry",
+      "name": "nginx",
+      "version": "1.27",
+      "ImageID": "sha256:1a2b3c4d5e6f"
+    },
+    {
+      "host": "docker-host-01",
+      "registry": "internal-registry",
+      "name": "grafana/grafana",
+      "version": "11.2",
+      "ImageID": "sha256:2b3c4d5e6f7a"
+    },
+    {
+      "host": "docker-host-01",
+      "registry": "internal-registry",
+      "name": "keycloak/keycloak",
+      "version": "26.0",
+      "ImageID": "sha256:3c4d5e6f7a8b"
+    },
+    {
+      "host": "docker-host-01",
+      "registry": "internal-registry",
+      "name": "louislam/uptime-kuma",
+      "version": "1.23",
+      "ImageID": "sha256:4d5e6f7a8b9c"
+    }
+  ],
+  "plugins/docker/containers/": [
+    { "host": "docker-host-01", "image": "nginx", "name": "reverse-proxy" },
+    { "host": "docker-host-01", "image": "grafana/grafana", "name": "grafana" },
+    { "host": "docker-host-01", "image": "keycloak/keycloak", "name": "keycloak" },
+    { "host": "docker-host-01", "image": "louislam/uptime-kuma", "name": "uptime-kuma" }
+  ],
   "tenancy/contact-groups/": [
     { "name": "Firewall Team", "slug": "firewall-team" },
     { "name": "Security Team", "slug": "security-team" },
@@ -15,31 +205,42 @@
       "name": "Dana Whitfield",
       "email": "dana.whitfield@example.com",
       "phone": "+1-555-0101",
-      "groups": ["firewall-team"]
+      "groups": [
+        "firewall-team"
+      ]
     },
     {
       "name": "Marcus Ito",
       "email": "marcus.ito@example.com",
       "phone": "+1-555-0102",
-      "groups": ["security-team"]
+      "groups": [
+        "security-team"
+      ]
     },
     {
       "name": "Priya Shah",
       "email": "priya.shah@example.com",
       "phone": "+1-555-0103",
-      "groups": ["network-operations"]
+      "groups": [
+        "network-operations"
+      ]
     },
     {
       "name": "Elena Petrova",
       "email": "elena.petrova@example.com",
       "phone": "+1-555-0104",
-      "groups": ["pki-administrators"]
+      "groups": [
+        "pki-administrators"
+      ]
     },
     {
       "name": "Sam O'Connor",
       "email": "sam.oconnor@example.com",
       "phone": "+1-555-0105",
-      "groups": ["security-team", "pki-administrators"]
+      "groups": [
+        "security-team",
+        "pki-administrators"
+      ]
     }
   ],
   "plugins/pki/protocols/": [
@@ -79,20 +280,33 @@
   "plugins/pki/requestors/": [
     {
       "name": "Firewall Team",
-      "contact": ["Dana Whitfield"],
-      "contact_group": ["firewall-team"],
+      "contact": [
+        "Dana Whitfield"
+      ],
+      "contact_group": [
+        "firewall-team"
+      ],
       "description": "Requests and manages certificates for perimeter firewalls and VPN gateways."
     },
     {
       "name": "Security Team",
-      "contact": ["Marcus Ito", "Sam O'Connor"],
-      "contact_group": ["security-team"],
+      "contact": [
+        "Marcus Ito",
+        "Sam O'Connor"
+      ],
+      "contact_group": [
+        "security-team"
+      ],
       "description": "Requests certificates for internal security tooling and the PKI root/intermediate CAs."
     },
     {
       "name": "Network Operations",
-      "contact": ["Priya Shah"],
-      "contact_group": ["network-operations"],
+      "contact": [
+        "Priya Shah"
+      ],
+      "contact_group": [
+        "network-operations"
+      ],
       "description": "Requests certificates for switches, routers and other network infrastructure."
     }
   ],
@@ -118,6 +332,9 @@
       "csr": "-----BEGIN CERTIFICATE REQUEST-----\nDEMOCSRDEMOCSRDEMOCSRDEMOCSRDEMOCSRDEMOCSR==\n-----END CERTIFICATE REQUEST-----",
       "certificate": "-----BEGIN CERTIFICATE-----\nDEMOISSUINGCA1DEMOISSUINGCA1DEMOISSUINGCA1==\n-----END CERTIFICATE-----",
       "requestor": "Security Team",
+      "assigned_cis": [
+        { "ci_type": "virtualization.cluster", "ci": "prod-vmware-01" }
+      ],
       "description": "Online intermediate CA used for internal SCEP enrollment."
     },
     {
@@ -131,6 +348,10 @@
       "private_key": "vault://pki/cas/example-corp-issuing-ca-2",
       "cn": "Example Corp Issuing CA 2",
       "requestor": "Network Operations",
+      "assigned_cis": [
+        { "ci_type": "dcim.device", "ci": "core-sw-01" },
+        { "ci_type": "dcim.device", "ci": "core-sw-02" }
+      ],
       "description": "Online intermediate CA for network device enrollment via SCEP."
     },
     {
@@ -149,6 +370,9 @@
       "expiration": "1_month",
       "cn": "Lab Test CA",
       "requestor": "Network Operations",
+      "assigned_cis": [
+        { "ci_type": "virtualization.cluster", "ci": "lab-k8s-01" }
+      ],
       "description": "Non-production CA used for lab and staging environment testing."
     }
   ],
@@ -165,6 +389,10 @@
       "certificate": "-----BEGIN CERTIFICATE-----\nDEMOVPNEXAMPLECOMDEMOVPNEXAMPLECOM==\n-----END CERTIFICATE-----",
       "private_key": "vault://pki/certs/vpn.example.com",
       "alt": "vpn.example.com, vpn2.example.com",
+      "assigned_cis": [
+        { "ci_type": "virtualization.virtualmachine", "ci": "vpn-gw-01" },
+        { "ci_type": "virtualization.virtualmachine", "ci": "vpn-gw-02" }
+      ],
       "description": "Primary site-to-site VPN gateway."
     },
     {
@@ -178,6 +406,9 @@
       "expiration_date": "@today+540",
       "certificate": "-----BEGIN CERTIFICATE-----\nDEMOFWEDGE01EXAMPLECOMDEMOFWEDGE01EXAMPLECOM==\n-----END CERTIFICATE-----",
       "private_key": "vault://pki/certs/fw-edge-01.example.com",
+      "assigned_cis": [
+        { "ci_type": "dcim.device", "ci": "fw-edge-01" }
+      ],
       "description": "Edge firewall 01 management interface."
     },
     {
@@ -191,6 +422,9 @@
       "expiration_date": "@today+538",
       "certificate": "-----BEGIN CERTIFICATE-----\nDEMOFWEDGE02EXAMPLECOMDEMOFWEDGE02EXAMPLECOM==\n-----END CERTIFICATE-----",
       "private_key": "vault://pki/certs/fw-edge-02.example.com",
+      "assigned_cis": [
+        { "ci_type": "dcim.device", "ci": "fw-edge-02" }
+      ],
       "description": "Edge firewall 02 management interface."
     },
     {
@@ -204,6 +438,10 @@
       "expiration_date": "@today+900",
       "certificate": "-----BEGIN CERTIFICATE-----\nDEMOCORESW01INTERNALEXAMDEMOCORESW01INTERNALEXAM==\n-----END CERTIFICATE-----",
       "private_key": "vault://pki/certs/core-sw-01.internal.example.com",
+      "assigned_cis": [
+        { "ci_type": "dcim.device", "ci": "core-sw-01" },
+        { "ci_type": "dcim.virtualdevicecontext", "ci": "core-sw-01-mgmt" }
+      ],
       "description": "Core switch 01 management interface."
     },
     {
@@ -217,6 +455,10 @@
       "expiration_date": "@today+899",
       "certificate": "-----BEGIN CERTIFICATE-----\nDEMOCORESW02INTERNALEXAMDEMOCORESW02INTERNALEXAM==\n-----END CERTIFICATE-----",
       "private_key": "vault://pki/certs/core-sw-02.internal.example.com",
+      "assigned_cis": [
+        { "ci_type": "dcim.device", "ci": "core-sw-02" },
+        { "ci_type": "dcim.virtualdevicecontext", "ci": "core-sw-02-mgmt" }
+      ],
       "description": "Core switch 02 management interface."
     },
     {
@@ -230,6 +472,9 @@
       "expiration_date": "@today+410",
       "certificate": "-----BEGIN CERTIFICATE-----\nDEMOWLC01INTERNALEXAMPLEDEMOWLC01INTERNALEXAMPLE==\n-----END CERTIFICATE-----",
       "private_key": "vault://pki/certs/wlc-01.internal.example.com",
+      "assigned_cis": [
+        { "ci_type": "dcim.device", "ci": "wlc-01" }
+      ],
       "description": "Wireless LAN controller."
     },
     {
@@ -244,6 +489,10 @@
       "certificate": "-----BEGIN CERTIFICATE-----\nDEMOLDAPINTERNALEXAMPLECDEMOLDAPINTERNALEXAMPLEC==\n-----END CERTIFICATE-----",
       "private_key": "vault://pki/certs/ldap.internal.example.com",
       "alt": "ldap.internal.example.com, ldaps.internal.example.com",
+      "assigned_cis": [
+        { "ci_type": "virtualization.virtualmachine", "ci": "ldap-01" },
+        { "ci_type": "virtualization.virtualmachine", "ci": "ldap-02" }
+      ],
       "description": "Directory service (LDAPS)."
     },
     {
@@ -257,6 +506,11 @@
       "expiration_date": "@today+155",
       "certificate": "-----BEGIN CERTIFICATE-----\nDEMOVAULTINTERNALEXAMPLEDEMOVAULTINTERNALEXAMPLE==\n-----END CERTIFICATE-----",
       "private_key": "vault://pki/certs/vault.internal.example.com",
+      "assigned_cis": [
+        { "ci_type": "virtualization.virtualmachine", "ci": "vault-01" },
+        { "ci_type": "virtualization.virtualmachine", "ci": "vault-02" },
+        { "ci_type": "virtualization.virtualmachine", "ci": "vault-03" }
+      ],
       "description": "Secrets vault cluster."
     },
     {
@@ -270,6 +524,10 @@
       "expiration_date": "@today+95",
       "certificate": "-----BEGIN CERTIFICATE-----\nDEMOGRAFANAINTERNALEXAMPDEMOGRAFANAINTERNALEXAMP==\n-----END CERTIFICATE-----",
       "private_key": "vault://pki/certs/grafana.internal.example.com",
+      "assigned_cis": [
+        { "ci_type": "virtualization.virtualmachine", "ci": "grafana-01" },
+        { "ci_type": "netbox_docker_plugin.container", "ci": "grafana" }
+      ],
       "description": "Monitoring dashboards."
     },
     {
@@ -283,6 +541,9 @@
       "expiration_date": "@today+260",
       "certificate": "-----BEGIN CERTIFICATE-----\nDEMOPOSGWRETAILEXAMPLECODEMOPOSGWRETAILEXAMPLECO==\n-----END CERTIFICATE-----",
       "private_key": "vault://pki/certs/pos-gw.retail.example.com",
+      "assigned_cis": [
+        { "ci_type": "virtualization.virtualmachine", "ci": "pos-gw-01" }
+      ],
       "description": "Point-of-sale payment gateway."
     },
     {
@@ -297,6 +558,13 @@
       "certificate": "-----BEGIN CERTIFICATE-----\nDEMOWWWEXAMPLECOMDEMOWWWEXAMPLECOM==\n-----END CERTIFICATE-----",
       "private_key": "vault://pki/certs/www.example.com",
       "alt": "www.example.com, example.com",
+      "assigned_cis": [
+        { "ci_type": "virtualization.virtualmachine", "ci": "web-01" },
+        { "ci_type": "virtualization.virtualmachine", "ci": "web-02" },
+        { "ci_type": "virtualization.virtualmachine", "ci": "web-03" },
+        { "ci_type": "virtualization.cluster", "ci": "dmz-vmware-01" },
+        { "ci_type": "netbox_docker_plugin.container", "ci": "reverse-proxy" }
+      ],
       "description": "Public website, renewed via ACME."
     },
     {
@@ -310,6 +578,9 @@
       "expiration_date": "@today+71",
       "certificate": "-----BEGIN CERTIFICATE-----\nDEMOSHOPEXAMPLECOMDEMOSHOPEXAMPLECOM==\n-----END CERTIFICATE-----",
       "private_key": "vault://pki/certs/shop.example.com",
+      "assigned_cis": [
+        { "ci_type": "virtualization.virtualmachine", "ci": "shop-01" }
+      ],
       "description": "Online shop, renewed via ACME."
     },
     {
@@ -323,6 +594,10 @@
       "expiration_date": "@today+48",
       "certificate": "-----BEGIN CERTIFICATE-----\nDEMOAPIEXAMPLECOMDEMOAPIEXAMPLECOM==\n-----END CERTIFICATE-----",
       "private_key": "vault://pki/certs/api.example.com",
+      "assigned_cis": [
+        { "ci_type": "virtualization.virtualmachine", "ci": "api-gw-01" },
+        { "ci_type": "netbox_docker_plugin.container", "ci": "reverse-proxy" }
+      ],
       "description": "Public API gateway, renewed via ACME."
     },
     {
@@ -336,6 +611,9 @@
       "expiration_date": "@today+55",
       "certificate": "-----BEGIN CERTIFICATE-----\nDEMOCDNEXAMPLECOMDEMOCDNEXAMPLECOM==\n-----END CERTIFICATE-----",
       "private_key": "vault://pki/certs/cdn.example.com",
+      "assigned_cis": [
+        { "ci_type": "virtualization.cluster", "ci": "dmz-vmware-01" }
+      ],
       "description": "CDN origin certificate."
     },
     {
@@ -350,6 +628,9 @@
       "certificate": "-----BEGIN CERTIFICATE-----\nDEMOMAILEXAMPLECOMDEMOMAILEXAMPLECOM==\n-----END CERTIFICATE-----",
       "private_key": "vault://pki/certs/mail.example.com",
       "alt": "mail.example.com, smtp.example.com",
+      "assigned_cis": [
+        { "ci_type": "virtualization.virtualmachine", "ci": "mail-01" }
+      ],
       "description": "Mail gateway."
     },
     {
@@ -363,6 +644,10 @@
       "expiration_date": "@today+22",
       "certificate": "-----BEGIN CERTIFICATE-----\nDEMOSTATUSEXAMPLECOMDEMOSTATUSEXAMPLECOM==\n-----END CERTIFICATE-----",
       "private_key": "vault://pki/certs/status.example.com",
+      "assigned_cis": [
+        { "ci_type": "virtualization.virtualmachine", "ci": "status-01" },
+        { "ci_type": "netbox_docker_plugin.container", "ci": "uptime-kuma" }
+      ],
       "description": "Public status page."
     },
     {
@@ -376,6 +661,10 @@
       "expiration_date": "@today+18",
       "certificate": "-----BEGIN CERTIFICATE-----\nDEMOSSOINTERNALEXAMPLECODEMOSSOINTERNALEXAMPLECO==\n-----END CERTIFICATE-----",
       "private_key": "vault://pki/certs/sso.internal.example.com",
+      "assigned_cis": [
+        { "ci_type": "virtualization.virtualmachine", "ci": "sso-01" },
+        { "ci_type": "netbox_docker_plugin.container", "ci": "keycloak" }
+      ],
       "description": "Single sign-on portal, manual renewal."
     },
     {
@@ -389,6 +678,9 @@
       "expiration_date": "@today+14",
       "certificate": "-----BEGIN CERTIFICATE-----\nDEMOPRINTERGWINTERNALEXADEMOPRINTERGWINTERNALEXA==\n-----END CERTIFICATE-----",
       "private_key": "vault://pki/certs/printer-gw.internal.example.com",
+      "assigned_cis": [
+        { "ci_type": "dcim.device", "ci": "print-srv-01" }
+      ],
       "description": "Print server gateway."
     },
     {
@@ -402,6 +694,10 @@
       "expiration_date": "@today+25",
       "certificate": "-----BEGIN CERTIFICATE-----\nDEMOLABAPPTESTEXAMPLECOMDEMOLABAPPTESTEXAMPLECOM==\n-----END CERTIFICATE-----",
       "private_key": "vault://pki/certs/lab-app.test.example.com",
+      "assigned_cis": [
+        { "ci_type": "virtualization.virtualmachine", "ci": "lab-app-01" },
+        { "ci_type": "virtualization.cluster", "ci": "lab-k8s-01" }
+      ],
       "description": "Lab application testing."
     },
     {
@@ -415,6 +711,9 @@
       "expiration_date": "@today+9",
       "certificate": "-----BEGIN CERTIFICATE-----\nDEMOPAYMENTSEXAMPLECOMDEMOPAYMENTSEXAMPLECOM==\n-----END CERTIFICATE-----",
       "private_key": "vault://pki/certs/payments.example.com",
+      "assigned_cis": [
+        { "ci_type": "virtualization.virtualmachine", "ci": "pay-01" }
+      ],
       "description": "Payment page, renewal requested."
     },
     {
@@ -428,6 +727,9 @@
       "expiration_date": "@today+6",
       "certificate": "-----BEGIN CERTIFICATE-----\nDEMOVPNBACKUPEXAMPLECOMDEMOVPNBACKUPEXAMPLECOM==\n-----END CERTIFICATE-----",
       "private_key": "vault://pki/certs/vpn-backup.example.com",
+      "assigned_cis": [
+        { "ci_type": "virtualization.virtualmachine", "ci": "vpn-gw-02" }
+      ],
       "description": "Backup VPN gateway, CSR pending."
     },
     {
@@ -441,6 +743,9 @@
       "expiration_date": "@today+3",
       "certificate": "-----BEGIN CERTIFICATE-----\nDEMONAS01INTERNALEXAMPLEDEMONAS01INTERNALEXAMPLE==\n-----END CERTIFICATE-----",
       "private_key": "vault://pki/certs/nas-01.internal.example.com",
+      "assigned_cis": [
+        { "ci_type": "dcim.device", "ci": "nas-01" }
+      ],
       "description": "Storage appliance web UI."
     },
     {
@@ -454,6 +759,9 @@
       "expiration_date": "@today+1",
       "certificate": "-----BEGIN CERTIFICATE-----\nDEMOLABCITESTEXAMPLECOMDEMOLABCITESTEXAMPLECOM==\n-----END CERTIFICATE-----",
       "private_key": "vault://pki/certs/lab-ci.test.example.com",
+      "assigned_cis": [
+        { "ci_type": "virtualization.virtualmachine", "ci": "lab-ci-01" }
+      ],
       "description": "Lab CI runner."
     },
     {
@@ -467,6 +775,9 @@
       "expiration_date": "@today",
       "certificate": "-----BEGIN CERTIFICATE-----\nDEMOJIRAINTERNALEXAMPLECDEMOJIRAINTERNALEXAMPLEC==\n-----END CERTIFICATE-----",
       "private_key": "vault://pki/certs/jira.internal.example.com",
+      "assigned_cis": [
+        { "ci_type": "virtualization.virtualmachine", "ci": "jira-01" }
+      ],
       "description": "Issue tracker, expires today."
     },
     {
@@ -480,6 +791,9 @@
       "expiration_date": "@today-12",
       "certificate": "-----BEGIN CERTIFICATE-----\nDEMOLEGACYPORTALEXAMPLECDEMOLEGACYPORTALEXAMPLEC==\n-----END CERTIFICATE-----",
       "private_key": "vault://pki/certs/legacy-portal.example.com",
+      "assigned_cis": [
+        { "ci_type": "virtualization.virtualmachine", "ci": "legacy-portal-01" }
+      ],
       "description": "Legacy customer portal, awaiting decommission."
     },
     {
@@ -506,6 +820,9 @@
       "expiration_date": "@today-3",
       "certificate": "-----BEGIN CERTIFICATE-----\nDEMOSWITCHLAB01TESTEXAMPDEMOSWITCHLAB01TESTEXAMP==\n-----END CERTIFICATE-----",
       "private_key": "vault://pki/certs/switch-lab-01.test.example.com",
+      "assigned_cis": [
+        { "ci_type": "dcim.device", "ci": "lab-sw-01" }
+      ],
       "description": "Lab switch, missed renewal."
     },
     {
@@ -519,6 +836,9 @@
       "expiration_date": "@today-90",
       "certificate": "-----BEGIN CERTIFICATE-----\nDEMOBACKUPINTERNALEXAMPLDEMOBACKUPINTERNALEXAMPL==\n-----END CERTIFICATE-----",
       "private_key": "vault://pki/certs/backup.internal.example.com",
+      "assigned_cis": [
+        { "ci_type": "virtualization.virtualmachine", "ci": "backup-01" }
+      ],
       "description": "Backup server web UI, missed renewal."
     },
     {

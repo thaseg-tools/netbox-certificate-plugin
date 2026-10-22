@@ -60,8 +60,44 @@ DATA_FILE = Path(__file__).with_name('test-deployment.json')
 # resolving against the wrong thing. This table is also the object graph's
 # documentation.
 REFERENCE_FIELDS = {
+    'dcim/device-types/': {
+        'manufacturer': 'dcim/manufacturers/',
+    },
+    'dcim/devices/': {
+        'role': 'dcim/device-roles/',
+        'device_type': 'dcim/device-types/',
+        'site': 'dcim/sites/',
+        'tenant': 'tenancy/tenants/',
+    },
+    'dcim/virtual-device-contexts/': {
+        'device': 'dcim/devices/',
+        'tenant': 'tenancy/tenants/',
+    },
+    'virtualization/clusters/': {
+        'type': 'virtualization/cluster-types/',
+        'tenant': 'tenancy/tenants/',
+    },
+    'virtualization/virtual-machines/': {
+        'cluster': 'virtualization/clusters/',
+        'tenant': 'tenancy/tenants/',
+    },
     'tenancy/contacts/': {
         'groups': 'tenancy/contact-groups/',
+    },
+    # netbox-docker-plugin (installed in the CI image, see ci/docker/plugin_requirements.txt)
+    'plugins/docker/hosts/': {
+        'virtual_machine': 'virtualization/virtual-machines/',
+    },
+    'plugins/docker/registries/': {
+        'host': 'plugins/docker/hosts/',
+    },
+    'plugins/docker/images/': {
+        'host': 'plugins/docker/hosts/',
+        'registry': 'plugins/docker/registries/',
+    },
+    'plugins/docker/containers/': {
+        'host': 'plugins/docker/hosts/',
+        'image': 'plugins/docker/images/',
     },
     'plugins/pki/requestors/': {
         'contact': 'tenancy/contacts/',
@@ -77,6 +113,16 @@ REFERENCE_FIELDS = {
         'requestor': 'plugins/pki/requestors/',
         'tenant': 'tenancy/tenants/',
     },
+}
+
+# `assigned_cis` on Certificates/CAs is a list of {"ci_type": ..., "ci": <name>} — the CI is
+# looked up by name at the endpoint for its type and sent as {"ci_type": ..., "ci_id": <id>}.
+CI_TYPE_ENDPOINTS = {
+    'dcim.device': 'dcim/devices/',
+    'dcim.virtualdevicecontext': 'dcim/virtual-device-contexts/',
+    'virtualization.cluster': 'virtualization/clusters/',
+    'virtualization.virtualmachine': 'virtualization/virtual-machines/',
+    'netbox_docker_plugin.container': 'plugins/docker/containers/',
 }
 
 RELATIVE_DATE = re.compile(r'^@today(?:([+-])(\d+))?$')
@@ -105,6 +151,9 @@ def api(method, path, payload=None):
             'Authorization': API_AUTH_HEADER,
             'Content-Type': 'application/json',
             'Accept': 'application/json',
+            # netbox-docker-plugin's host create reads the Origin header unconditionally
+            # (it records it as the host's netbox_base_url) and fails without one.
+            'Origin': BASE_URL,
         },
     )
     try:
@@ -154,6 +203,16 @@ def resolve_relative_date(value):
     return (date.today() + timedelta(days=offset)).isoformat()
 
 
+def resolve_assigned_cis(value, created_objects):
+    resolved = []
+    for item in value:
+        endpoint = CI_TYPE_ENDPOINTS.get(item['ci_type'])
+        if endpoint is None:
+            fail(f'Unknown ci_type {item["ci_type"]!r} in assigned_cis — add it to CI_TYPE_ENDPOINTS.')
+        resolved.append({'ci_type': item['ci_type'], 'ci_id': resolve(item['ci'], endpoint, created_objects)})
+    return resolved
+
+
 def create_all(data):
     created_objects = {}  # endpoint -> {slug-or-name-or-cn: id}
     for endpoint, payloads in data.items():
@@ -165,6 +224,8 @@ def create_all(data):
             for field, target_endpoint in reference_fields.items():
                 if field in resolved and resolved[field] is not None:
                     resolved[field] = resolve_field(resolved[field], target_endpoint, created_objects)
+            if 'assigned_cis' in resolved:
+                resolved['assigned_cis'] = resolve_assigned_cis(resolved['assigned_cis'], created_objects)
             obj = api('POST', endpoint, resolved)
             created(endpoint, obj)
             # Almost everything is keyed by slug-else-name (see resolve()),

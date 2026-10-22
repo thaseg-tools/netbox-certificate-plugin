@@ -25,6 +25,7 @@
           <tr><th scope="row">Days Left</th><td>{% if object.days_remaining is None %}{{ ''|placeholder }}{% else %}{{ object.days_remaining }}{% endif %}</td></tr>
         </table>
       </div>
+      {% include 'netbox_pki/inc/assigned_cis_panel.html' %}
       {% include 'inc/panels/custom_fields.html' %}
       {% include 'inc/panels/tags.html' %}
     </div>

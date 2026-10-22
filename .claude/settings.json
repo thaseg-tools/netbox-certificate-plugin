@@ -30,7 +30,13 @@
       "Bash(gh variable *)",
       "Bash(gh run *)",
       "Bash(grep -n \"ALLOWED_HOSTS\\\\|CSRF_TRUSTED\\\\|NETBOX_HOST_PORT\\\\|ports:\" -A1 ci/docker/docker-compose.yml | head -20; grep -n \"NETBOX_DOMAIN\\\\|RUNNER_HOST_IP\\\\|NETBOX_HOST_PORT\" .github/workflows/ci-cd.yml | head; grep -n \"ALLOWED_HOSTS\\\\|CSRF\" ../netbox-service-offerings-plugin/ci/docker/docker-compose.yml)",
-      "Read(//Users/andrej.hyben/Documents/Git.nosync/netbox-service-offerings-plugin/ci/docker/**)"
+      "Read(//Users/andrej.hyben/Documents/Git.nosync/netbox-service-offerings-plugin/ci/docker/**)",
+      "Bash(git tag *)",
+      "Bash(python3 -m pip index versions netbox-docker-plugin)",
+      "Bash(grep -n \"skip = \\\\|class CertificateAuthoritySerializer\\\\|class CertificateSerializer\\\\|def validate\\\\|brief_fields\\\\|'requestor',$\\\\|'tenant',$\\\\|^from\\\\|^import\" netbox_pki/api/serializers.py)",
+      "Bash(python3 /private/tmp/claude-501/-Users-andrej-hyben-Documents-Git-nosync-netbox-certificate-plugin/01318f12-93a5-4642-8dc7-f9b4670b5f48/scratchpad/gen_cis.py ci/scripts/test-deployment.json)",
+      "Bash(curl -s https://pypi.org/pypi/netbox-docker-plugin/json)",
+      "Bash(cd /Users/andrej.hyben/Documents/Git.nosync/netbox-service-offerings-plugin && cat ci/docker/plugin_requirements.txt; grep -n \"plugin_requirements\\\\|uv pip\" ci/docker/Dockerfile-Plugins; cat ci/docker/configuration/plugins.py | head -30)"
     ]
   }
 }

@@ -1,0 +1,10 @@
+# Third-party NetBox plugins baked into the demo/CI image (see Dockerfile-Plugins).
+# Pinned deliberately, same philosophy as versions.sh: nothing resolves to
+# "latest" so an upstream plugin release can't silently break the instance.
+# Bump versions after checking the plugin's compatibility against the
+# NETBOX_VERSION pinned in versions.sh.
+
+# https://github.com/SaaShup/netbox-docker-plugin — optional for netbox_pki:
+# installed here so CI exercises assigning Docker containers as CIs
+# (netbox_pki/cis.py). 5.3.0 declares min_version 4.5.0 and no max_version.
+netbox-docker-plugin==5.3.0

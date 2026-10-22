@@ -95,7 +95,7 @@ class RequestorBulkDeleteView(generic.BulkDeleteView):
 
 
 class CertificateAuthorityListView(generic.ObjectListView):
-    queryset = models.CertificateAuthority.objects.all()
+    queryset = models.CertificateAuthority.objects.prefetch_related('ci_assignments__ci')
     table = tables.CertificateAuthorityTable
     filterset = filtersets.CertificateAuthorityFilterSet
     filterset_form = forms.CertificateAuthorityFilterForm
@@ -138,7 +138,9 @@ class CertificateAuthorityBulkDeleteView(generic.BulkDeleteView):
 
 
 class CertificateListView(generic.ObjectListView):
-    queryset = models.Certificate.objects.all()
+    queryset = models.Certificate.objects.select_related('ca', 'tenant', 'requestor').prefetch_related(
+        'ci_assignments__ci'
+    )
     table = tables.CertificateTable
     filterset = filtersets.CertificateFilterSet
     filterset_form = forms.CertificateFilterForm

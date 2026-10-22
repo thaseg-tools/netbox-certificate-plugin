@@ -2,6 +2,7 @@ old/*
 .DS_Store
 CLAUDE.md
 data-model.txt
+.claude
 
 # Runtime secrets / generated environment files — never commit real values
 ci/docker/.env

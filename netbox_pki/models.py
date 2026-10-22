@@ -1,7 +1,9 @@
 from datetime import timedelta
 
+from django.contrib.contenttypes.fields import GenericForeignKey
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
 from netbox.models import NetBoxModel
@@ -19,6 +21,16 @@ from .choices import (
     ScepEncryptionAlgorithmChoices,
     ScepRenewalModeChoices,
 )
+
+
+class AssignedCIsMixin:
+    """Shared by Certificate and CertificateAuthority: the CIs (see cis.py) they're assigned to."""
+
+    @property
+    def assigned_cis(self):
+        # Uses the prefetch cache when the queryset did prefetch_related('ci_assignments__ci');
+        # skips assignments whose CI no longer resolves (e.g. its plugin was uninstalled).
+        return [assignment.ci for assignment in self.ci_assignments.all() if assignment.ci is not None]
 
 
 class Protocol(NetBoxModel):
@@ -228,7 +240,7 @@ class Requestor(NetBoxModel):
         return reverse('plugins:netbox_pki:requestor', args=[self.pk])
 
 
-class CertificateAuthority(NetBoxModel):
+class CertificateAuthority(AssignedCIsMixin, NetBoxModel):
     name = models.CharField(max_length=200, verbose_name='CA Name')
     status = models.CharField(
         max_length=30,
@@ -345,7 +357,7 @@ class CertificateAuthority(NetBoxModel):
         super().save(*args, **kwargs)
 
 
-class Certificate(NetBoxModel):
+class Certificate(AssignedCIsMixin, NetBoxModel):
     cn = models.CharField(max_length=255, unique=True, verbose_name='CN', help_text='Unique Common Name')
     ca = models.ForeignKey(
         to='netbox_pki.CertificateAuthority',
@@ -439,3 +451,64 @@ class Certificate(NetBoxModel):
             if duration in DURATION_DAYS:
                 self.expiration_date = self.created_date + timedelta(days=DURATION_DAYS[duration])
         super().save(*args, **kwargs)
+
+
+class CIAssignment(models.Model):
+    """Links one Certificate or Certificate Authority (exactly one of the two) to one CI.
+
+    The CI is referenced generically (content type + id) so CI types from other plugins — e.g.
+    netbox-docker-plugin's Container — can be assigned without a migration dependency on them;
+    see cis.py for the supported types. Deleting a CI removes its assignments (signals.py).
+    """
+
+    certificate = models.ForeignKey(
+        to='netbox_pki.Certificate',
+        on_delete=models.CASCADE,
+        related_name='ci_assignments',
+        blank=True,
+        null=True,
+    )
+    certificate_authority = models.ForeignKey(
+        to='netbox_pki.CertificateAuthority',
+        on_delete=models.CASCADE,
+        related_name='ci_assignments',
+        blank=True,
+        null=True,
+    )
+    ci_type = models.ForeignKey(
+        to='contenttypes.ContentType',
+        on_delete=models.CASCADE,
+        related_name='+',
+    )
+    ci_id = models.PositiveBigIntegerField()
+    ci = GenericForeignKey(ct_field='ci_type', fk_field='ci_id')
+
+    class Meta:
+        ordering = ('ci_type', 'ci_id')
+        verbose_name = 'CI Assignment'
+        verbose_name_plural = 'CI Assignments'
+        indexes = (models.Index(fields=('ci_type', 'ci_id'), name='netbox_pki_ciassign_ci_idx'),)
+        constraints = (
+            models.CheckConstraint(
+                condition=Q(certificate__isnull=False, certificate_authority__isnull=True)
+                | Q(certificate__isnull=True, certificate_authority__isnull=False),
+                name='netbox_pki_ciassignment_one_owner',
+            ),
+            models.UniqueConstraint(
+                fields=('certificate', 'ci_type', 'ci_id'),
+                condition=Q(certificate__isnull=False),
+                name='netbox_pki_ciassignment_unique_certificate_ci',
+            ),
+            models.UniqueConstraint(
+                fields=('certificate_authority', 'ci_type', 'ci_id'),
+                condition=Q(certificate_authority__isnull=False),
+                name='netbox_pki_ciassignment_unique_ca_ci',
+            ),
+        )
+
+    def __str__(self):
+        return f'{self.certificate or self.certificate_authority} → {self.ci}'
+
+    @staticmethod
+    def owner_field_for(owner):
+        return 'certificate' if isinstance(owner, Certificate) else 'certificate_authority'

@@ -29,6 +29,7 @@ The plugin's Django app label is `netbox_pki`.
 | --- | --- |
 | **Certificate** | An issued certificate: CN, issuing CA, status (including Revoked), optional NetBox Tenant, lifecycle dates, alternative names, and a reference to where its material lives (`private_key` is a Vault URL, never the key itself). |
 | **CertificateAuthority** | A CA's own metadata: status, enrollment protocol, an optional parent CA (for intermediate/sub-CAs — a CSR can only be set when a parent is chosen, and a child's expiration can't outlive its parent's), and a default certificate expiration for certs it issues. |
+| **CI Assignment** | Links a Certificate or Certificate Authority to the configuration items (CIs) it's deployed on — see [Assigned CIs](#assigned-cis). |
 | **Requestor** | The team/entity that requested a Certificate or CA, optionally linked to NetBox Contacts and/or Contact Groups. |
 | **Protocol** | Enrollment protocol configuration — ACME or SCEP — with fields required conditionally on the chosen type (e.g. DNS-01 challenge settings only when `acme_challenge_type` is `dns-01`; SCEP's endpoint/fingerprint/algorithm fields only when `type` is `scep`). |
 
@@ -52,7 +53,7 @@ Validation rules enforced identically by the web UI and the REST API (see each m
 
 | Plugin Version | NetBox Version | Python Version |
 | --- | --- | --- |
-| 1.0.0 | 4.6.x | \>= 3.10 |
+| 1.0.x | 4.6.x | \>= 3.10 |
 
 The pinned combination actually built and deployed by this repo's CI/CD pipeline is tracked in
 [`versions.sh`](versions.sh) (currently NetBox `v4.6.8`).
@@ -88,8 +89,10 @@ Restart NetBox (`systemctl restart netbox netbox-rq` or equivalent).
 ### Option B: Docker (bundled demo/CI stack)
 
 This repo includes a Docker Compose deployment under [`ci/docker/`](ci/docker/) that builds NetBox with this plugin
-(and nothing else — no third-party plugins bundled, since this stack exists solely to build/test/showcase
-netbox_pki itself) baked in via [`ci/docker/Dockerfile-Plugins`](ci/docker/Dockerfile-Plugins). It's what
+baked in via [`ci/docker/Dockerfile-Plugins`](ci/docker/Dockerfile-Plugins). The only other plugin it bundles is
+[netbox-docker-plugin](https://github.com/SaaShup/netbox-docker-plugin) (pinned in
+[`ci/docker/plugin_requirements.txt`](ci/docker/plugin_requirements.txt)), so CI also covers assigning Docker
+containers as CIs. It's what
 [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) deploys automatically on every push. NetBox is served over
 plain HTTP on host port `8081` (override with `NETBOX_HOST_PORT`). To run it yourself:
 
@@ -108,6 +111,34 @@ Once enabled, a **PKI** entry appears in NetBox's plugins navigation menu, listi
 Authorities, Requestors and Protocols. Each model gets the standard NetBox list/detail/add/edit/delete views; a
 Certificate Authority's detail page also shows its child CAs and the certificates it has issued.
 
+### Assigned CIs
+
+Every Certificate and Certificate Authority has an **Assigned CIs** section in its edit form, with one multi-select
+per CI type:
+
+- Devices
+- Virtual Machines
+- Virtual Clusters
+- Virtual Device Contexts
+- Docker Containers — only when [netbox-docker-plugin](https://github.com/SaaShup/netbox-docker-plugin) is
+  installed. Without it the field doesn't appear, and this plugin doesn't depend on it.
+
+The assigned CIs are listed on the object's detail page and in an **Assigned CIs** column of the Certificate and CA
+lists (and therefore the Certificate Report). Deleting a CI removes it from any certificates and CAs it was assigned
+to.
+
+In the REST API, `assigned_cis` is a list of `{"ci_type": "<app_label>.<model>", "ci_id": <id>}` (responses add the
+CI's `display` name and `display_url`). Writing it replaces the whole list:
+
+```bash
+curl -X PATCH https://<netbox-host>/api/plugins/pki/certificates/<id>/ \
+  -H "Authorization: Bearer nbt_<key>.<secret>" -H "Content-Type: application/json" \
+  -d '{"assigned_cis": [{"ci_type": "dcim.device", "ci_id": 12}, {"ci_type": "virtualization.virtualmachine", "ci_id": 34}]}'
+```
+
+`ci_type` is one of `dcim.device`, `virtualization.virtualmachine`, `virtualization.cluster`,
+`dcim.virtualdevicecontext` or `netbox_docker_plugin.container`.
+
 ### Certificate Report
 
 **PKI → Reports → Certificate Report** gives an expiry overview of all certificates:
@@ -117,7 +148,7 @@ Certificate Authority's detail page also shows its child CAs and the certificate
   "Expiration in" counters are subsets of Valid. Certificates without an expiration date aren't counted, and a note
   says how many there are.
 - Below them, a table of every matching certificate, sorted by expiration date (soonest first) with a colour-coded
-  **Days Left** column. You can re-sort it by any column and export it to CSV.
+  **Days Left** column and the **Assigned CIs** each certificate affects. You can re-sort it by any column and export it to CSV.
 - Filter both the counters and the table by **Certificate Authority** and/or **Tenant**. Click a counter to show only
   those certificates in the table, and click it again to show all of them.
 
@@ -187,7 +218,7 @@ python manage.py test netbox_pki
    `trivy-cache` Docker volume) is removed after the scan.
 5. **Test** — deploys the stack, then runs `manage.py check`, a migration drift check, the Django test suite, and a live HTTP smoke test
    against the published port (session login + a full API POST/GET/PATCH/DELETE round trip).
-6. **Test Deployment** — seeds the now-verified instance with demo data (tenants, contacts, contact groups, and one of
+6. **Test Deployment** — seeds the now-verified instance with demo data (tenants, a site with devices, VDCs, clusters and VMs to assign certificates to, contacts, contact groups, and one of
    every netbox_pki object type — Protocols, Requestors, Certificate Authorities including a parent/child pair,
    and Certificates) via the REST API ([`ci/scripts/test-deployment.py`](ci/scripts/test-deployment.py) +
    [`test-deployment.json`](ci/scripts/test-deployment.json)), so the showcase instance has real, linked objects to
