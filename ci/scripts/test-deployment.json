@@ -145,11 +145,7 @@
     }
   ],
   "plugins/docker/hosts/": [
-    {
-      "name": "docker-host-01",
-      "endpoint": "http://docker-host-01.internal.example.com:1880",
-      "virtual_machine": "docker-host-01"
-    }
+    { "name": "docker-host-01", "endpoint": "http://docker-host-01.internal.example.com:1880" }
   ],
   "plugins/docker/registries/": [
     {

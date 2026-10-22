@@ -85,9 +85,8 @@ REFERENCE_FIELDS = {
         'groups': 'tenancy/contact-groups/',
     },
     # netbox-docker-plugin (installed in the CI image, see ci/docker/plugin_requirements.txt)
-    'plugins/docker/hosts/': {
-        'virtual_machine': 'virtualization/virtual-machines/',
-    },
+    # (No virtual_machine link on hosts: the plugin's HostSerializer declares it as a full, non-nested
+    # VirtualMachineSerializer, so the API can't link an existing VM by id.)
     'plugins/docker/registries/': {
         'host': 'plugins/docker/hosts/',
     },
