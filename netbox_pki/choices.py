@@ -11,6 +11,8 @@ class CertificateStatusChoices(ChoiceSet):
     STATUS_AUTOMATIC_REQUESTED = 'automatic-requested'
     STATUS_AUTOMATIC_CSR = 'automatic-csr'
     STATUS_AUTOMATIC_CREATED = 'automatic-created'
+    STATUS_AUTOMATIC_RENEW = 'automatic-renew'
+    STATUS_AUTOMATIC_ERROR = 'automatic-error'
     STATUS_MANUAL = 'manual'
     STATUS_REVOKED = 'revoked'
 
@@ -18,9 +20,19 @@ class CertificateStatusChoices(ChoiceSet):
         (STATUS_AUTOMATIC_REQUESTED, 'Automatic - Requested', 'blue'),
         (STATUS_AUTOMATIC_CSR, 'Automatic - CSR', 'cyan'),
         (STATUS_AUTOMATIC_CREATED, 'Automatic - Created', 'green'),
+        (STATUS_AUTOMATIC_RENEW, 'Automatic - Renew', 'purple'),
+        (STATUS_AUTOMATIC_ERROR, 'Automatic - Error', 'orange'),
         (STATUS_MANUAL, 'Manual', 'gray'),
         (STATUS_REVOKED, 'Revoked', 'red'),
     ]
+
+    # Statuses where the automation hasn't produced the material yet (or failed to), so it isn't
+    # required — see Certificate.clean(). A CSR implies the private key already exists, so only
+    # the certificate itself may still be missing at that stage.
+    CERTIFICATE_OPTIONAL = frozenset(
+        (STATUS_AUTOMATIC_REQUESTED, STATUS_AUTOMATIC_CSR, STATUS_AUTOMATIC_RENEW, STATUS_AUTOMATIC_ERROR)
+    )
+    PRIVATE_KEY_OPTIONAL = frozenset((STATUS_AUTOMATIC_REQUESTED, STATUS_AUTOMATIC_RENEW, STATUS_AUTOMATIC_ERROR))
 
 
 class CertificateExpiryStateChoices(ChoiceSet):

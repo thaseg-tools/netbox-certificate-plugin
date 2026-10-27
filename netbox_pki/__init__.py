@@ -7,7 +7,7 @@ class NetBoxPKIConfig(PluginConfig):
     description = (
         'Manage Certificate Authorities, Certificates, Requestors and enrollment Protocols directly in NetBox.'
     )
-    version = '1.0.1'
+    version = '1.0.2'
     author = 'ThaseG'
     author_email = ''
     base_url = 'pki'

@@ -14,6 +14,21 @@ urlpatterns = (
     path('cas/<int:pk>/edit/', views.CertificateAuthorityEditView.as_view(), name='certificateauthority_edit'),
     path('cas/<int:pk>/delete/', views.CertificateAuthorityDeleteView.as_view(), name='certificateauthority_delete'),
     path(
+        'cas/<int:pk>/renew/',
+        views.RenewView.as_view(queryset=models.CertificateAuthority.objects.all()),
+        name='certificateauthority_renew',
+    ),
+    path(
+        'cas/<int:pk>/create-new-key/',
+        views.CreateSuccessorView.as_view(queryset=models.CertificateAuthority.objects.all(), keep_private_key=False),
+        name='certificateauthority_create_new_key',
+    ),
+    path(
+        'cas/<int:pk>/create-same-key/',
+        views.CreateSuccessorView.as_view(queryset=models.CertificateAuthority.objects.all(), keep_private_key=True),
+        name='certificateauthority_create_same_key',
+    ),
+    path(
         'cas/<int:pk>/changelog/',
         ObjectChangeLogView.as_view(),
         name='certificateauthority_changelog',
@@ -26,6 +41,21 @@ urlpatterns = (
     path('certificates/<int:pk>/', views.CertificateView.as_view(), name='certificate'),
     path('certificates/<int:pk>/edit/', views.CertificateEditView.as_view(), name='certificate_edit'),
     path('certificates/<int:pk>/delete/', views.CertificateDeleteView.as_view(), name='certificate_delete'),
+    path(
+        'certificates/<int:pk>/renew/',
+        views.RenewView.as_view(queryset=models.Certificate.objects.all()),
+        name='certificate_renew',
+    ),
+    path(
+        'certificates/<int:pk>/create-new-key/',
+        views.CreateSuccessorView.as_view(queryset=models.Certificate.objects.all(), keep_private_key=False),
+        name='certificate_create_new_key',
+    ),
+    path(
+        'certificates/<int:pk>/create-same-key/',
+        views.CreateSuccessorView.as_view(queryset=models.Certificate.objects.all(), keep_private_key=True),
+        name='certificate_create_same_key',
+    ),
     path(
         'certificates/<int:pk>/changelog/',
         ObjectChangeLogView.as_view(),

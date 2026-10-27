@@ -1,13 +1,21 @@
-from django.shortcuts import render
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.generic import View
+from netbox.object_actions import CloneObject, DeleteObject, EditObject
 from netbox.views import generic
+from utilities.permissions import get_permission_for_model
 from utilities.querydict import dict_to_querydict
 from utilities.views import ContentTypePermissionRequiredMixin
 
 from . import filtersets, forms, models, tables
 from .choices import CertificateExpiryStateChoices
 from .expiry import expiry_counts
+from .object_actions import RENEWAL_ACTIONS
+
+DETAIL_ACTIONS = (*RENEWAL_ACTIONS, CloneObject, EditObject, DeleteObject)
 
 #
 # Protocol
@@ -103,6 +111,7 @@ class CertificateAuthorityListView(generic.ObjectListView):
 
 class CertificateAuthorityView(generic.ObjectView):
     queryset = models.CertificateAuthority.objects.all()
+    actions = DETAIL_ACTIONS
 
     def get_extra_context(self, request, instance):
         child_cas = models.CertificateAuthority.objects.filter(parent_ca=instance)
@@ -148,6 +157,7 @@ class CertificateListView(generic.ObjectListView):
 
 class CertificateView(generic.ObjectView):
     queryset = models.Certificate.objects.all()
+    actions = DETAIL_ACTIONS
 
 
 class CertificateEditView(generic.ObjectEditView):
@@ -163,6 +173,54 @@ class CertificateBulkDeleteView(generic.BulkDeleteView):
     queryset = models.Certificate.objects.all()
     table = tables.CertificateTable
     filterset = filtersets.CertificateFilterSet
+
+
+#
+# Renewal actions (buttons on the Certificate / CA detail pages, see object_actions.py)
+#
+
+
+class RenewView(View):
+    """Renew & Replace: set the object's status to Automatic - Renew, then go back to it."""
+
+    queryset = None
+
+    def post(self, request, pk):
+        obj = get_object_or_404(self.queryset.restrict(request.user, 'change'), pk=pk)
+        try:
+            with transaction.atomic():
+                obj.mark_for_renewal()
+        except ValidationError as e:
+            messages.error(request, f'Could not mark {obj} for renewal: {"; ".join(e.messages)}')
+        else:
+            messages.success(request, f'{obj} is marked for renewal (Automatic - Renew).')
+        return redirect(obj.get_absolute_url())
+
+
+class CreateSuccessorView(View):
+    """Create New with new/same Private Key: create a copy of the object with status
+    Automatic - Requested (see RenewalMixin.create_successor) and open it."""
+
+    queryset = None
+    keep_private_key = False
+
+    def post(self, request, pk):
+        model = self.queryset.model
+        if not request.user.has_perm(get_permission_for_model(model, 'add')):
+            raise PermissionDenied
+        obj = get_object_or_404(self.queryset.restrict(request.user, 'view'), pk=pk)
+        try:
+            with transaction.atomic():
+                successor = obj.create_successor(keep_private_key=self.keep_private_key)
+                # Enforce object-level constraints on the 'add' permission, as NetBox's own edit view does.
+                if not model.objects.restrict(request.user, 'add').filter(pk=successor.pk).exists():
+                    raise PermissionDenied
+        except ValidationError as e:
+            messages.error(request, f'Could not create a new copy of {obj}: {"; ".join(e.messages)}')
+            return redirect(obj.get_absolute_url())
+        key = 'the same private key' if self.keep_private_key else 'a new private key'
+        messages.success(request, f'Created {successor} from {obj} with {key} (Automatic - Requested).')
+        return redirect(successor.get_absolute_url())
 
 
 #

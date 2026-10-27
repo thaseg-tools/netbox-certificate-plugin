@@ -45,6 +45,15 @@ Validation rules enforced identically by the web UI and the REST API (see each m
   provider/credential when the challenge type is `dns-01`, and EAB key ID/HMAC reference when External Account
   Binding is required) or for SCEP (endpoint URL, CA fingerprint, challenge secret, encryption/digest algorithm,
   renewal mode) are enforced only for the selected protocol type.
+- A Certificate's `certificate` and `private_key` (Vault URL) are required depending on its status, so the
+  automation can fill them in later:
+
+  | Status | Certificate | Private key |
+  | --- | --- | --- |
+  | Automatic - Requested, Automatic - Renew, Automatic - Error | optional | optional |
+  | Automatic - CSR (the key already exists) | optional | **required** |
+  | Automatic - Created, Manual, Revoked | **required** | **required** |
+- CNs don't have to be unique, so a renewed certificate or CA can coexist with its predecessor.
 - `created_date`/`expiration_date` on Certificates and CAs default to today and `created_date + expiration`
   respectively when left blank; a Certificate's "Automatic" expiration inherits its issuing CA's expiration
   duration.
@@ -110,6 +119,21 @@ docker compose --env-file ci/docker/.env -f ci/docker/docker-compose.yml up -d -
 Once enabled, a **PKI** entry appears in NetBox's plugins navigation menu, listing Certificates, Certificate
 Authorities, Requestors and Protocols. Each model gets the standard NetBox list/detail/add/edit/delete views; a
 Certificate Authority's detail page also shows its child CAs and the certificates it has issued.
+
+### Renewal buttons
+
+A Certificate's or Certificate Authority's detail page has three extra buttons next to Clone / Edit / Delete. Each
+acts immediately:
+
+| Button | What it does | Needs permission |
+| --- | --- | --- |
+| **Renew & Replace** | Sets the status to *Automatic - Renew*. | change |
+| **Create New with new Private Key** | Creates a copy with status *Automatic - Requested*, without the certificate, private key and CSR, and opens it. | add |
+| **Create New with same Private Key** | Creates a copy with status *Automatic - Requested*, without the certificate (private key and CSR kept), and opens it. | add |
+
+A copy keeps everything else (CA, CN, alternative names, requestor, tenant, description, comments, tags, custom
+fields and assigned CIs). It gets fresh dates: created today, expiring after its expiration duration. The original
+is left unchanged.
 
 ### Assigned CIs
 

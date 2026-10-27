@@ -705,12 +705,10 @@
       "expiration": "3_months",
       "created_date": "@today-81",
       "expiration_date": "@today+9",
-      "certificate": "-----BEGIN CERTIFICATE-----\nDEMOPAYMENTSEXAMPLECOMDEMOPAYMENTSEXAMPLECOM==\n-----END CERTIFICATE-----",
-      "private_key": "vault://pki/certs/payments.example.com",
       "assigned_cis": [
         { "ci_type": "virtualization.virtualmachine", "ci": "pay-01" }
       ],
-      "description": "Payment page, renewal requested."
+      "description": "Payment page, renewal requested; awaiting the new key and certificate."
     },
     {
       "cn": "vpn-backup.example.com",
@@ -721,19 +719,18 @@
       "expiration": "1_year",
       "created_date": "@today-359",
       "expiration_date": "@today+6",
-      "certificate": "-----BEGIN CERTIFICATE-----\nDEMOVPNBACKUPEXAMPLECOMDEMOVPNBACKUPEXAMPLECOM==\n-----END CERTIFICATE-----",
       "private_key": "vault://pki/certs/vpn-backup.example.com",
       "assigned_cis": [
         { "ci_type": "virtualization.virtualmachine", "ci": "vpn-gw-02" }
       ],
-      "description": "Backup VPN gateway, CSR pending."
+      "description": "Backup VPN gateway, CSR submitted; awaiting the certificate."
     },
     {
       "cn": "nas-01.internal.example.com",
       "ca": "Example Corp Issuing CA 2",
       "tenant": "example-corp-internal",
       "requestor": "Network Operations",
-      "status": "manual",
+      "status": "automatic-renew",
       "expiration": "1_year",
       "created_date": "@today-362",
       "expiration_date": "@today+3",
@@ -742,23 +739,21 @@
       "assigned_cis": [
         { "ci_type": "dcim.device", "ci": "nas-01" }
       ],
-      "description": "Storage appliance web UI."
+      "description": "Storage appliance web UI, marked for renewal."
     },
     {
       "cn": "lab-ci.test.example.com",
       "ca": "Lab Test CA",
       "tenant": "example-corp-labs",
       "requestor": "Network Operations",
-      "status": "manual",
+      "status": "automatic-error",
       "expiration": "1_month",
       "created_date": "@today-29",
       "expiration_date": "@today+1",
-      "certificate": "-----BEGIN CERTIFICATE-----\nDEMOLABCITESTEXAMPLECOMDEMOLABCITESTEXAMPLECOM==\n-----END CERTIFICATE-----",
-      "private_key": "vault://pki/certs/lab-ci.test.example.com",
       "assigned_cis": [
         { "ci_type": "virtualization.virtualmachine", "ci": "lab-ci-01" }
       ],
-      "description": "Lab CI runner."
+      "description": "Lab CI runner, automated issuance failed."
     },
     {
       "cn": "jira.internal.example.com",

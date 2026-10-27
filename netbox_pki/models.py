@@ -21,6 +21,7 @@ from .choices import (
     ScepEncryptionAlgorithmChoices,
     ScepRenewalModeChoices,
 )
+from .cis import set_assigned_cis
 
 
 class AssignedCIsMixin:
@@ -31,6 +32,45 @@ class AssignedCIsMixin:
         # Uses the prefetch cache when the queryset did prefetch_related('ci_assignments__ci');
         # skips assignments whose CI no longer resolves (e.g. its plugin was uninstalled).
         return [assignment.ci for assignment in self.ci_assignments.all() if assignment.ci is not None]
+
+
+class RenewalMixin:
+    """Shared by Certificate and CertificateAuthority: the "Renew & Replace" and "Create New …" actions
+    on their detail pages (see object_actions.py / views.py)."""
+
+    # Never copied to a successor: identity/bookkeeping, the issued material, and the dates — the
+    # successor is a new certificate, so save() derives fresh dates from its expiration duration.
+    SUCCESSOR_EXCLUDED_FIELDS = frozenset(
+        ('id', 'created', 'last_updated', 'status', 'certificate', 'created_date', 'expiration_date')
+    )
+    # Also dropped when a new private key will be generated: the CSR was signed with the old key.
+    NEW_KEY_EXCLUDED_FIELDS = frozenset(('private_key', 'csr'))
+
+    def mark_for_renewal(self):
+        """Set the status to Automatic - Renew (change-logged)."""
+        self.snapshot()
+        self.status = CertificateStatusChoices.STATUS_AUTOMATIC_RENEW
+        self.full_clean()
+        self.save()
+
+    def create_successor(self, keep_private_key):
+        """Create and return a copy of this object with status Automatic - Requested, without the
+        certificate (and, unless keep_private_key, without the private key and CSR). Tags, custom
+        fields and assigned CIs are copied too."""
+        excluded = self.SUCCESSOR_EXCLUDED_FIELDS
+        if not keep_private_key:
+            excluded = excluded | self.NEW_KEY_EXCLUDED_FIELDS
+        values = {
+            field.attname: getattr(self, field.attname)
+            for field in self._meta.concrete_fields
+            if field.name not in excluded
+        }
+        successor = type(self)(**values, status=CertificateStatusChoices.STATUS_AUTOMATIC_REQUESTED)
+        successor.full_clean()
+        successor.save()
+        successor.tags.set(self.tags.all())
+        set_assigned_cis(successor, self.assigned_cis)
+        return successor
 
 
 class Protocol(NetBoxModel):
@@ -240,7 +280,7 @@ class Requestor(NetBoxModel):
         return reverse('plugins:netbox_pki:requestor', args=[self.pk])
 
 
-class CertificateAuthority(AssignedCIsMixin, NetBoxModel):
+class CertificateAuthority(AssignedCIsMixin, RenewalMixin, NetBoxModel):
     name = models.CharField(max_length=200, verbose_name='CA Name')
     status = models.CharField(
         max_length=30,
@@ -276,15 +316,13 @@ class CertificateAuthority(AssignedCIsMixin, NetBoxModel):
     )
     certificate = models.TextField(blank=True)
     private_key = models.CharField(max_length=500, blank=True, verbose_name='Vault URL to Private Key')
-    # Unique but optional: null=True (rather than relying on blank='') keeps multiple unset CAs
-    # from colliding on the unique constraint.
+    # Not unique: a CA renewed via "Create New …" coexists with its predecessor under the same CN.
     cn = models.CharField(
         max_length=255,
-        unique=True,
         blank=True,
         null=True,
         verbose_name='CN',
-        help_text='Unique Common Name',
+        help_text='Common Name',
     )
     csr = models.TextField(
         blank=True,
@@ -357,8 +395,9 @@ class CertificateAuthority(AssignedCIsMixin, NetBoxModel):
         super().save(*args, **kwargs)
 
 
-class Certificate(AssignedCIsMixin, NetBoxModel):
-    cn = models.CharField(max_length=255, unique=True, verbose_name='CN', help_text='Unique Common Name')
+class Certificate(AssignedCIsMixin, RenewalMixin, NetBoxModel):
+    # Not unique: a renewed certificate coexists with its predecessor under the same CN.
+    cn = models.CharField(max_length=255, verbose_name='CN', help_text='Common Name')
     ca = models.ForeignKey(
         to='netbox_pki.CertificateAuthority',
         on_delete=models.PROTECT,
@@ -378,8 +417,17 @@ class Certificate(AssignedCIsMixin, NetBoxModel):
         default=CertificateStatusChoices.STATUS_MANUAL,
         verbose_name='Certificate Status',
     )
-    certificate = models.TextField()
-    private_key = models.CharField(max_length=500, verbose_name='Vault URL to Private Key')
+    # Required depending on status — see clean().
+    certificate = models.TextField(
+        blank=True,
+        help_text='Not required while the status is Automatic - Requested, CSR, Renew or Error',
+    )
+    private_key = models.CharField(
+        max_length=500,
+        blank=True,
+        verbose_name='Vault URL to Private Key',
+        help_text='Not required while the status is Automatic - Requested, Renew or Error',
+    )
 
     requestor = models.ForeignKey(
         to='netbox_pki.Requestor',
@@ -421,9 +469,24 @@ class Certificate(AssignedCIsMixin, NetBoxModel):
     clone_fields = ['ca', 'expiration', 'status', 'requestor', 'tenant']
 
     class Meta:
-        ordering = ('cn',)
+        ordering = ('cn', 'pk')
         verbose_name = 'Certificate'
         verbose_name_plural = 'Certificates'
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        if not self.certificate and self.status not in CertificateStatusChoices.CERTIFICATE_OPTIONAL:
+            errors['certificate'] = (
+                'Required unless the status is Automatic - Requested, Automatic - CSR, Automatic - Renew or '
+                'Automatic - Error.'
+            )
+        if not self.private_key and self.status not in CertificateStatusChoices.PRIVATE_KEY_OPTIONAL:
+            errors['private_key'] = (
+                'Required unless the status is Automatic - Requested, Automatic - Renew or Automatic - Error.'
+            )
+        if errors:
+            raise ValidationError(errors)
 
     def __str__(self):
         return self.cn
