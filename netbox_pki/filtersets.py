@@ -61,6 +61,7 @@ class CertificateAuthorityFilterSet(NetBoxModelFilterSet):
         return queryset.filter(
             Q(name__icontains=value)
             | Q(cn__icontains=value)
+            | Q(crl_distribution_points__icontains=value)
             | Q(description__icontains=value)
             | Q(comments__icontains=value)
         )

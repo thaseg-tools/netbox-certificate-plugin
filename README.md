@@ -28,7 +28,7 @@ The plugin's Django app label is `netbox_pki`.
 | Model | Description |
 | --- | --- |
 | **Certificate** | An issued certificate: CN, issuing CA, status (including Revoked), optional NetBox Tenant, lifecycle dates, alternative names, and a reference to where its material lives (`private_key` is a Vault URL, never the key itself). |
-| **CertificateAuthority** | A CA's own metadata: status, enrollment protocol, an optional parent CA (for intermediate/sub-CAs — a CSR can only be set when a parent is chosen, and a child's expiration can't outlive its parent's), and a default certificate expiration for certs it issues. |
+| **CertificateAuthority** | A CA's own metadata: status, enrollment protocol, an optional parent CA (for intermediate/sub-CAs — a CSR can only be set when a parent is chosen, and a child's expiration can't outlive its parent's), a default certificate expiration for certs it issues, and optional CRL Distribution Points (one or more comma-separated URLs). |
 | **CI Assignment** | Links a Certificate or Certificate Authority to the configuration items (CIs) it's deployed on — see [Assigned CIs](#assigned-cis). |
 | **Requestor** | The team/entity that requested a Certificate or CA, optionally linked to NetBox Contacts and/or Contact Groups. |
 | **Protocol** | Enrollment protocol configuration — ACME or SCEP — with fields required conditionally on the chosen type (e.g. DNS-01 challenge settings only when `acme_challenge_type` is `dns-01`; SCEP's endpoint/fingerprint/algorithm fields only when `type` is `scep`). |
@@ -53,6 +53,9 @@ Validation rules enforced identically by the web UI and the REST API (see each m
   | Automatic - Requested, Automatic - Renew, Automatic - Error | optional | optional |
   | Automatic - CSR (the key already exists) | optional | **required** |
   | Automatic - Created, Manual, Revoked | **required** | **required** |
+- A Certificate Authority's `crl_distribution_points` is optional: a single URL, or several separated by commas
+  (e.g. `http://crl1.example.com/ca.crl, http://crl2.example.com/ca.crl`). Empty entries and URLs containing spaces
+  are rejected; the value is stored as `url1, url2`.
 - CNs don't have to be unique, so a renewed certificate or CA can coexist with its predecessor.
 - `created_date`/`expiration_date` on Certificates and CAs default to today and `created_date + expiration`
   respectively when left blank; a Certificate's "Automatic" expiration inherits its issuing CA's expiration

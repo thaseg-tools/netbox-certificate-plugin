@@ -98,6 +98,45 @@ class CertificateAuthorityValidationTestCase(TestCase):
         with self.assertRaises(ValidationError):
             child.clean()
 
+    def test_crl_distribution_points_optional(self):
+        ca = CertificateAuthority(name='no-crl-ca', protocol=self.protocol)
+        ca.clean()
+        self.assertEqual(ca.crl_distribution_points_list, [])
+
+    def test_crl_distribution_points_single_url(self):
+        ca = CertificateAuthority(
+            name='one-crl-ca', protocol=self.protocol, crl_distribution_points=' http://crl.example.com/ca.crl '
+        )
+        ca.clean()
+        self.assertEqual(ca.crl_distribution_points, 'http://crl.example.com/ca.crl')
+        self.assertEqual(ca.crl_distribution_points_list, ['http://crl.example.com/ca.crl'])
+
+    def test_crl_distribution_points_multiple_urls_are_normalized(self):
+        ca = CertificateAuthority(
+            name='two-crl-ca',
+            protocol=self.protocol,
+            crl_distribution_points='www.url1.com/crl,www.url2.com/crl',
+        )
+        ca.clean()
+        self.assertEqual(ca.crl_distribution_points, 'www.url1.com/crl, www.url2.com/crl')
+        self.assertEqual(ca.crl_distribution_points_list, ['www.url1.com/crl', 'www.url2.com/crl'])
+
+    def test_crl_distribution_points_rejects_empty_entry(self):
+        ca = CertificateAuthority(
+            name='bad-crl-ca', protocol=self.protocol, crl_distribution_points='http://crl.example.com/ca.crl,,'
+        )
+        with self.assertRaises(ValidationError):
+            ca.clean()
+
+    def test_crl_distribution_points_rejects_space_separated_urls(self):
+        ca = CertificateAuthority(
+            name='bad-crl-ca',
+            protocol=self.protocol,
+            crl_distribution_points='http://crl1.example.com/ca.crl http://crl2.example.com/ca.crl',
+        )
+        with self.assertRaises(ValidationError):
+            ca.clean()
+
 
 class CertificateValidationTestCase(TestCase):
     def setUp(self):

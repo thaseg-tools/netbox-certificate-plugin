@@ -275,6 +275,7 @@ class CertificateAuthoritySerializer(AssignedCIsSerializerMixin, NetBoxModelSeri
             'private_key',
             'cn',
             'csr',
+            'crl_distribution_points',
             'default_cert_expiration',
             'parent_ca',
             'requestor',

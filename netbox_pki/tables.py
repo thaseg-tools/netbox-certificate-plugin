@@ -89,6 +89,7 @@ class CertificateAuthorityTable(NetBoxTable):
     parent_ca = tables.Column(linkify=True, verbose_name='Parent CA')
     requestor = tables.Column(linkify=True)
     expiration_date = columns.DateColumn(verbose_name='Expires')
+    crl_distribution_points = tables.Column(verbose_name='CRL Distribution Points')
     assigned_cis = AssignedCIsColumn()
     tags = columns.TagColumn(url_name='plugins:netbox_pki:certificateauthority_list')
 
@@ -106,6 +107,7 @@ class CertificateAuthorityTable(NetBoxTable):
             'expiration',
             'created_date',
             'expiration_date',
+            'crl_distribution_points',
             'assigned_cis',
             'description',
             'comments',

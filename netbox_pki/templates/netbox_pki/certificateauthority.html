@@ -43,6 +43,16 @@
             <th scope="row">CSR</th>
             <td><pre class="mb-0">{{ object.csr|placeholder }}</pre></td>
           </tr>
+          <tr>
+            <th scope="row">CRL Distribution Points</th>
+            <td>
+              {% for url in object.crl_distribution_points_list %}
+                <div class="font-monospace text-break">{{ url }}</div>
+              {% empty %}
+                {{ ''|placeholder }}
+              {% endfor %}
+            </td>
+          </tr>
         </table>
       </div>
       <div class="card">

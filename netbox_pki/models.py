@@ -329,6 +329,17 @@ class CertificateAuthority(AssignedCIsMixin, RenewalMixin, NetBoxModel):
         verbose_name='Certificate Signing Request',
         help_text='Only allowed when a parent CA is chosen',
     )
+    crl_distribution_points = models.CharField(
+        max_length=2000,
+        blank=True,
+        verbose_name='CRL Distribution Points',
+        help_text=(
+            'Optional. One or more URLs where this CA publishes its Certificate Revocation List (CRL). '
+            'Enter a single URL, or several separated by commas '
+            '(e.g. http://crl1.example.com/ca.crl, http://crl2.example.com/ca.crl). '
+            'Each URL must be one word without spaces.'
+        ),
+    )
     default_cert_expiration = models.CharField(
         max_length=20,
         choices=DefaultCertExpirationChoices,
@@ -370,9 +381,24 @@ class CertificateAuthority(AssignedCIsMixin, RenewalMixin, NetBoxModel):
     def get_status_color(self):
         return CertificateStatusChoices.colors.get(self.status)
 
+    @property
+    def crl_distribution_points_list(self):
+        """The CRL Distribution Points as a list of URLs."""
+        return [url.strip() for url in self.crl_distribution_points.split(',') if url.strip()]
+
     def clean(self):
         super().clean()
         errors = {}
+
+        if self.crl_distribution_points:
+            urls = [url.strip() for url in self.crl_distribution_points.split(',')]
+            if any(not url for url in urls):
+                errors['crl_distribution_points'] = 'Remove the empty entry (check for extra commas).'
+            elif any(len(url.split()) > 1 for url in urls):
+                errors['crl_distribution_points'] = 'URLs must not contain spaces; separate several URLs with commas.'
+            else:
+                # Store in one consistent format: "url1, url2".
+                self.crl_distribution_points = ', '.join(urls)
 
         if self.csr and not self.parent_ca_id:
             errors['csr'] = 'A CSR can only be set when a parent CA is chosen.'

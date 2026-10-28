@@ -212,7 +212,7 @@ class CertificateAuthorityForm(AssignedCIsFormMixin, NetBoxModelForm):
             'requestor',
             name='Lifecycle',
         ),
-        FieldSet('cn', 'certificate', 'private_key', 'csr', name='Cryptographic Material'),
+        FieldSet('cn', 'certificate', 'private_key', 'csr', 'crl_distribution_points', name='Cryptographic Material'),
         assigned_cis_fieldset(),
         FieldSet('tags', name='Tags'),
     )
@@ -230,6 +230,7 @@ class CertificateAuthorityForm(AssignedCIsFormMixin, NetBoxModelForm):
             'private_key',
             'cn',
             'csr',
+            'crl_distribution_points',
             'default_cert_expiration',
             'parent_ca',
             'requestor',
