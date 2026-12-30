@@ -1,0 +1,16 @@
+# All CI logic lives in https://github.com/thaseg-tools/netbox-plugins-ci
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+jobs:
+  ci:
+    uses: thaseg-tools/netbox-plugins-ci/.github/workflows/plugin-ci.yml@main
+    with:
+      app: netbox_pki
+    secrets: inherit
+    permissions:
+      contents: write

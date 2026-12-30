@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
 
-# netboxcommunity/netbox image tag: "<netbox-version>-<netbox-docker-build>"
-export NETBOX_VERSION="v4.6.8-5.0.2"
+# The NetBox version CI tests against is pinned in netbox-plugins-ci.
 export NETBOX_PKI_PLUGIN_VERSION="1.0.3"

@@ -5,7 +5,7 @@ REST API, so there's something real to look at when showcasing/testing the
 plugin manually — per its own request, this deployment seeds only what's
 needed to exercise netbox_pki itself, not a full core-NetBox inventory.
 
-Every CI deploy wipes the database (ci/scripts/pre-cleanup.sh), so this
+Every CI run starts from an empty database (netbox-plugins-ci), so this
 always runs against an empty instance — no need to worry about existing
 data or idempotency. Run after smoke-test.sh, against the same live
 instance (NETBOX_URL, default http://localhost:8081) and superuser token.
@@ -84,7 +84,7 @@ REFERENCE_FIELDS = {
     'tenancy/contacts/': {
         'groups': 'tenancy/contact-groups/',
     },
-    # netbox-docker-plugin (installed in the CI image, see ci/docker/plugin_requirements.txt)
+    # netbox-docker-plugin (installed in the CI image, see versions.sh in netbox-plugins-ci)
     # (No virtual_machine link on hosts: the plugin's HostSerializer declares it as a full, non-nested
     # VirtualMachineSerializer, so the API can't link an existing VM by id.)
     'plugins/docker/registries/': {

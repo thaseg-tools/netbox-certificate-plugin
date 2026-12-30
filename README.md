@@ -67,12 +67,10 @@ Validation rules enforced identically by the web UI and the REST API (see each m
 | --- | --- | --- |
 | 1.0.x | 4.6.x | \>= 3.10 |
 
-The pinned combination actually built and deployed by this repo's CI/CD pipeline is tracked in
-[`versions.sh`](versions.sh) (currently NetBox `v4.6.8`).
+The NetBox version this plugin is tested against is pinned in the shared
+[netbox-plugins-ci](https://github.com/thaseg-tools/netbox-plugins-ci/blob/main/versions.sh) repo.
 
 ## Installation
-
-### Option A: existing NetBox installation
 
 Install the plugin into NetBox's virtual environment:
 
@@ -97,23 +95,6 @@ python manage.py collectstatic --no-input
 ```
 
 Restart NetBox (`systemctl restart netbox netbox-rq` or equivalent).
-
-### Option B: Docker (bundled demo/CI stack)
-
-This repo includes a Docker Compose deployment under [`ci/docker/`](ci/docker/) that builds NetBox with this plugin
-baked in via [`ci/docker/Dockerfile-Plugins`](ci/docker/Dockerfile-Plugins). The only other plugin it bundles is
-[netbox-docker-plugin](https://github.com/SaaShup/netbox-docker-plugin) (pinned in
-[`ci/docker/plugin_requirements.txt`](ci/docker/plugin_requirements.txt)), so CI also covers assigning Docker
-containers as CIs. It's what
-[`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) deploys automatically on every push. NetBox is served over
-plain HTTP on host port `8081` (override with `NETBOX_HOST_PORT`). To run it yourself:
-
-```bash
-source versions.sh
-cp ci/docker/.env.example ci/docker/.env   # fill in real values, see comments in the file
-docker compose --env-file ci/docker/.env -f ci/docker/docker-compose.yml up -d --build
-# then open http://localhost:8081/
-```
 
 ## Usage
 
@@ -217,9 +198,8 @@ for `certificateauthority`, `requestor` and `protocol`).
 | Path | Purpose |
 | --- | --- |
 | [`netbox_pki/`](netbox_pki/) | The plugin itself — models, REST API, UI views, migrations, tests. |
-| [`ci/docker/`](ci/docker/) | Docker Compose stack + Dockerfile used both for local runs and the CI/CD deploy. |
-| [`ci/scripts/`](ci/scripts/) | Scripts used by the CI/CD pipeline (pre-cleanup, smoke tests, demo data seeding). |
-| [`versions.sh`](versions.sh) | Single source of truth for the pinned NetBox version and the plugin's own release version. |
+| [`ci/scripts/`](ci/scripts/) | Smoke test and demo data seeding, run by the shared CI pipeline. |
+| [`versions.sh`](versions.sh) | The plugin's release version. |
 | [`pyproject.toml`](pyproject.toml) | Package metadata, plus `ruff` lint/format configuration. |
 
 Run the test suite and linters the same way CI does:
@@ -232,32 +212,24 @@ python manage.py test netbox_pki
 
 ### CI/CD
 
-[`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) runs on every push, as seven staged jobs:
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push to any branch. It only calls the shared
+pipeline in [netbox-plugins-ci](https://github.com/thaseg-tools/netbox-plugins-ci), which tests this plugin on the
+same NetBox as, and installed alongside, the organization's other plugins:
 
-1. **Pre-Clean** — tears down this repo's own previously running stack *and wipes its named volumes*
-   ([`ci/scripts/pre-cleanup.sh`](ci/scripts/pre-cleanup.sh)), so every deploy starts NetBox from a completely
-   empty database. Never touches a sibling plugin's own stack.
-2. **Code-Review** — `ruff`, `shellcheck`, `yamllint`, JSON validation of the seed data, and a check that
-   `pyproject.toml`'s version matches `versions.sh`.
-3. **Build** — builds the NetBox + plugin Docker image per `versions.sh`.
-4. **CVE Scan** — scans the built image with [Trivy](https://trivy.dev/) for HIGH/CRITICAL vulnerabilities.
-   Report-only: findings appear in the job log but don't block the deploy. Trivy's database cache (the
-   `trivy-cache` Docker volume) is removed after the scan.
-5. **Test** — deploys the stack, then runs `manage.py check`, a migration drift check, the Django test suite, and a live HTTP smoke test
-   against the published port (session login + a full API POST/GET/PATCH/DELETE round trip).
-6. **Test Deployment** — seeds the now-verified instance with demo data (tenants, a site with devices, VDCs, clusters and VMs to assign certificates to, contacts, contact groups, and one of
-   every netbox_pki object type — Protocols, Requestors, Certificate Authorities including a parent/child pair,
-   and Certificates) via the REST API ([`ci/scripts/test-deployment.py`](ci/scripts/test-deployment.py) +
-   [`test-deployment.json`](ci/scripts/test-deployment.json)), so the showcase instance has real, linked objects to
-   look at.
-7. **Deploy** — tags the repo `v<NETBOX_PKI_PLUGIN_VERSION>` (from `versions.sh`), if that tag doesn't already
-   exist.
+1. **lint** — checks that `pyproject.toml` and `versions.sh` have the same version, then runs `ruff` and `shellcheck`.
+2. **test** — builds the image, starts NetBox on an empty database, then runs the system check, the missing-migrations
+   check, the Django test suite, [`smoke-test.sh`](ci/scripts/smoke-test.sh) and
+   [`test-deployment.py`](ci/scripts/test-deployment.py) (demo data from
+   [`test-deployment.json`](ci/scripts/test-deployment.json)).
+3. **release** (`main` only) — tags `v<NETBOX_PKI_PLUGIN_VERSION>`, if that tag doesn't already exist.
 
-The instance left running after a successful **Test** stage doubles as a live showcase — but since every deploy
-wipes the database, it starts empty each time and never carries data over from a previous deploy. This is also why
-the plugin's own migration ([`netbox_pki/migrations/0001_initial.py`](netbox_pki/migrations/0001_initial.py)) is
-hand-edited in place for schema changes rather than accumulating incremental migration files: there's never an
-already-migrated instance whose existing data a later migration would need to preserve.
+On `main` the instance stays up afterwards as a live showcase, and its database is wiped on every run. On other branches
+it is removed after the run. The required secrets and variables are listed in the
+[netbox-plugins-ci README](https://github.com/thaseg-tools/netbox-plugins-ci#readme).
+
+Because the instance is never upgraded in place, the plugin's own migration
+([`netbox_pki/migrations/0001_initial.py`](netbox_pki/migrations/0001_initial.py)) is hand-edited for schema changes
+rather than accumulating incremental migration files.
 
 ## License
 

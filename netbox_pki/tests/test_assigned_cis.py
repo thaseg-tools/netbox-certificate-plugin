@@ -54,7 +54,7 @@ class AssignedCIsTestCase(TestCase):
 
     @skipUnless(DOCKER_PLUGIN.available, 'netbox-docker-plugin is not installed')
     def test_docker_container_can_be_assigned(self):
-        # netbox-docker-plugin is installed in the CI image (ci/docker/plugin_requirements.txt).
+        # netbox-docker-plugin is installed in the CI image (versions.sh in netbox-plugins-ci).
         from netbox_docker_plugin.models import Container, Host, Image, Registry
 
         host = Host.objects.create(name='docker-01', endpoint='http://docker-01.example.com:1880')
